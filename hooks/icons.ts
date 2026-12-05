@@ -2,11 +2,21 @@ import type { FileNode } from '../types'
 
 const cp = (n: number) => String.fromCodePoint(n)
 
-export const CHEVRON_OPEN = cp(0xf47c)
-export const CHEVRON_CLOSED = cp(0xf460)
+export const CHEVRON_OPEN = '▾'
+export const CHEVRON_CLOSED = '▸'
+
+export const BRAIN = { nerd: cp(0xf09d1), plain: '§' }
+export const GUARD = { nerd: cp(0xea76), plain: '×' }
+
+const MEMORY = new Set(['agents.md', 'claude.md', 'agents.local.md', 'claude.local.md'])
+
+export function isMemory(n: FileNode): boolean {
+  if (n.kind !== 'file') return false
+  const lower = n.name.toLowerCase()
+  return MEMORY.has(lower) || (lower.endsWith('.md') && n.id.replace(/\\/g, '/').includes('/.claude/rules/'))
+}
 
 const NAMES: Record<string, number> = {
-  'agents.md': 0xf0354,
   'changelog.md': 0xf0354,
   'contributing.md': 0xf0354,
   'todo.md': 0xf0354,
@@ -106,6 +116,7 @@ const EXTS: Record<string, number> = {
 export function fileIcon(n: FileNode, open: boolean, isRepo: boolean): string {
   if (n.kind === 'link') return cp(0xf481)
   if (n.kind === 'dir') return cp(isRepo ? 0xf02a2 : open ? 0xe5fe : 0xe5ff)
+  if (isMemory(n)) return BRAIN.nerd
   const lower = n.name.toLowerCase()
   const named = NAMES[lower]
   if (named) return cp(named)
@@ -114,10 +125,13 @@ export function fileIcon(n: FileNode, open: boolean, isRepo: boolean): string {
   return cp(EXTS[ext] ?? 0xf0214)
 }
 
-// Status letters, plus '+' and '-' for diff line counts; each ≥4.5:1 on its host background.
-export const GIT_COLOR: Record<'dark' | 'light', Record<string, string>> = {
-  dark: { A: '#98c379', '?': '#98c379', '+': '#98c379', R: '#61afef', C: '#61afef', M: '#e5c07b', T: '#e5c07b', '-': '#e48189' },
-  light: { A: '#2b753f', '?': '#2b753f', '+': '#2b753f', R: '#2d69aa', C: '#2d69aa', M: '#866100', T: '#866100', '-': '#b2394a' },
+export const GIT_COLOR: Record<string, string> = {
+  A: 'ansi256(2)',
+  '?': 'ansi256(2)',
+  R: 'ansi256(4)',
+  C: 'ansi256(4)',
+  M: 'ansi256(3)',
+  T: 'ansi256(3)',
 }
 
 const PRIORITY = ['U', 'D', 'M', 'T', 'R', 'C', 'A', '?']

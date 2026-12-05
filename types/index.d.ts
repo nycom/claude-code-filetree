@@ -35,8 +35,15 @@ export type FileTree = {
   cursor: string
   selected: string
   query: string
+  searchCase: boolean
+  searchRegex: boolean
+  searchContent: boolean
+  searchScope: string
+  autoCollapse?: boolean
+  sortCol: '' | 'name' | 'git' | 'metric'
+  sortDir: 'desc' | 'asc'
   showHidden: boolean
-  showSize: boolean
+  column: 'date' | 'size' | 'loc' | 'files'
   dirSizes: Record<string, number>
   git: Record<string, string>
   diff: Record<string, [number, number]>
@@ -51,6 +58,9 @@ export type FileTree = {
   flashOn: boolean
   flashTones: Record<string, string>
   scroll: number | null
+  preview: string
+  previewTop: number
+  split: boolean
 }
 
 export type Theme = {
@@ -62,19 +72,13 @@ export type Theme = {
   bg: string
 }
 
-// What the skins mod publishes as its resolved theme; null while its skin is off. Declared
-// here rather than as a dependency so the pane still loads without skins.
-export type PanelTheme = { mode: 'dark' | 'light'; accent: string; foreground: string; dim: string; red: string; selection: string; background: string }
-
 declare module 'claude-code' {
   interface PluginState {
-    skins: {
-      theme: PanelTheme | null
-    }
     filetree: {
       tree: FileTree
       theme: Theme
       activity: Activity[]
+      visits: Record<string, { n: number; at: number }>
     }
   }
 }

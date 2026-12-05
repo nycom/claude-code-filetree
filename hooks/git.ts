@@ -24,27 +24,24 @@ const ICON = {
   git: { nerd: '\u{e702}', plain: '±' },
 }
 
-// Shimmer ramps, base to peak; every stop ≥4.5:1 on the host background and the hover row.
-// `dim` is the collapsed-ancestor ramp. Light ramps darken toward the peak instead of brightening.
-type Tone = { bright: string[]; dim: string[]; solid: string }
-export const TONES: Record<string, Tone> = {
-  orange: { bright: ['#f97c25', '#fb923c', '#fdba74', '#ffedd5'], dim: ['#cf9268', '#d6a37f', '#deb496', '#e5c4ae'], solid: '#f97920' },
-  green: { bright: ['#22c55e', '#4ade80', '#86efac', '#dcfce7'], dim: ['#4eb173', '#63ba84', '#78c495', '#8ecda5'], solid: '#4ade80' },
-  teal: { bright: ['#14b8a6', '#2dd4bf', '#5eead4', '#ccfbf1'], dim: ['#45b0a5', '#57bdb2', '#6dc6bc', '#83cec6'], solid: '#2dd4bf' },
-  blue: { bright: ['#69a0f8', '#7fb3fb', '#93c5fd', '#dbeafe'], dim: ['#81a0d5', '#98b1dd', '#afc3e4', '#c6d4ec'], solid: '#60a5fa' },
-  purple: { bright: ['#c186f9', '#cc9cfc', '#d8b4fe', '#f3e8ff'], dim: ['#b690da', '#c5a7e2', '#d4bee9', '#e3d5f1'], solid: '#c084fc' },
-  cyan: { bright: ['#06b6d4', '#22d3ee', '#67e8f9', '#cffafe'], dim: ['#3dadbf', '#53b8c8', '#6ac1cf', '#81cbd7'], solid: '#22d3ee' },
-  red: { bright: ['#f47a7a', '#f88f8f', '#fca5a5', '#fee2e2'], dim: ['#d58b8b', '#dda1a1', '#e5b8b8', '#edcece'], solid: '#f87575' },
+export const TONES: Record<string, { bright: string[]; dim: string[]; solid: string }> = {
+  orange: { bright: ['#f97316', '#fb923c', '#fdba74', '#ffedd5'], dim: ['#8e491d', '#a3562a', '#bd7444', '#d29267'], solid: '#f97316' },
+  green: { bright: ['#22c55e', '#4ade80', '#86efac', '#dcfce7'], dim: ['#2e6644', '#1b6838', '#2f7a47', '#4f9a66'], solid: '#4ade80' },
+  teal: { bright: ['#14b8a6', '#2dd4bf', '#5eead4', '#ccfbf1'], dim: ['#1b665f', '#16786f', '#2a9488', '#4fb3a8'], solid: '#2dd4bf' },
+  blue: { bright: ['#3b82f6', '#60a5fa', '#93c5fd', '#dbeafe'], dim: ['#40589c', '#1d4ed8', '#3b6fd1', '#6b93dc'], solid: '#60a5fa' },
+  purple: { bright: ['#a855f7', '#c084fc', '#d8b4fe', '#f3e8ff'], dim: ['#76459d', '#7d3cb2', '#8b47c4', '#a874d6'], solid: '#c084fc' },
+  cyan: { bright: ['#06b6d4', '#22d3ee', '#67e8f9', '#cffafe'], dim: ['#1c6379', '#0e7490', '#2b8ea3', '#5aa9b8'], solid: '#22d3ee' },
+  red: { bright: ['#ef4444', '#f87171', '#fca5a5', '#fee2e2'], dim: ['#954343', '#a43434', '#b54040', '#c96a6a'], solid: '#f87171' },
 }
 
-export const LIGHT_TONES: Record<string, Tone> = {
-  orange: { bright: ['#ac4904', '#8e3c03', '#703003', '#522302'], dim: ['#915a34', '#7e4e2d', '#6b4327', '#593720'], solid: '#ac4904' },
-  green: { bright: ['#157538', '#105b2c', '#0c411f', '#072713'], dim: ['#37724d', '#2f6141', '#265036', '#1e3e2a'], solid: '#157538' },
-  teal: { bright: ['#0c7368', '#09574f', '#063c36', '#03201d'], dim: ['#30716a', '#285f59', '#214d48', '#193b38'], solid: '#0c7368' },
-  blue: { bright: ['#0a5de3', '#0951c6', '#0745a8', '#06398b'], dim: ['#3e67a7', '#375c94', '#305082', '#29456f'], solid: '#0a5de3' },
-  purple: { bright: ['#820bf4', '#720ad7', '#6308b9', '#53079c'], dim: ['#8145ba', '#743ea7', '#673795', '#5a3082'], solid: '#820bf4' },
-  cyan: { bright: ['#047183', '#035765', '#023e48', '#01242a'], dim: ['#2c707c', '#255f69', '#1f4e56', '#183d44'], solid: '#047183' },
-  red: { bright: ['#cc1111', '#b00f0f', '#940c0c', '#770a0a'], dim: ['#aa4646', '#983f3f', '#863737', '#743030'], solid: '#cc1111' },
+export const LIGHT_TONES: Record<string, { bright: string[]; dim: string[]; solid: string }> = {
+  orange: { bright: ['#7c2d12', '#69250e', '#561c0b', '#431407'], dim: ['#5d362e', '#52322c', '#482d2a', '#3e2828'], solid: '#7c2d12' },
+  green: { bright: ['#14532d', '#0f4725', '#0a3a1e', '#052e16'], dim: ['#244b3d', '#214439', '#1e3d35', '#1b3731'], solid: '#14532d' },
+  teal: { bright: ['#134e4a', '#0e4441', '#093937', '#042f2e'], dim: ['#23484d', '#204348', '#1e3d43', '#1b373e'], solid: '#134e4a' },
+  blue: { bright: ['#1e3a8a', '#1c3378', '#192c66', '#172554'], dim: ['#293d70', '#283966', '#26355d', '#253253'], solid: '#1e3a8a' },
+  purple: { bright: ['#581c87', '#4e157b', '#450e70', '#3b0764'], dim: ['#492d6f', '#442968', '#3f2562', '#39215b'], solid: '#581c87' },
+  cyan: { bright: ['#164e63', '#114559', '#0d3c4e', '#083344'], dim: ['#25485b', '#224355', '#203e4f', '#1d394a'], solid: '#164e63' },
+  red: { bright: ['#7f1d1d', '#6c1717', '#581010', '#450a0a'], dim: ['#5f2d34', '#542a31', '#49262d', '#3f232a'], solid: '#7f1d1d' },
 }
 
 const GIT_VERBS: Record<string, Omit<GitAction, 'kind'>> = {
@@ -228,7 +225,7 @@ export function readOnly(command: string): boolean {
       const i = gitVerb(tokens)
       return gitReadOnly(tokens[i] ?? '', tokens.slice(i + 1))
     }
-    if (head === 'sed') return !tokens.some(t => /^-i/.test(t))
+    if (head === 'sed') return !tokens.some(t => t.startsWith('-i'))
     if (head === 'find' || head === 'fd' || head === 'fdfind') return !tokens.some(t => WRITE_FLAGS.test(t))
     return READERS.has(head)
   })
@@ -246,7 +243,7 @@ export function readTargets(command: string, sessionCwd: string, stdout: string,
       continue
     }
     if (!READERS.has(head)) continue
-    if (head === 'sed' && tokens.some(t => /^-i/.test(t))) continue
+    if (head === 'sed' && tokens.some(t => t.startsWith('-i'))) continue
     if (OUTPUT_PATHS.has(head)) listsPaths = true
     const args = tokens.slice(1)
     let skipPattern = PATTERN_FIRST.has(head) && !args.some(t => t === '-e' || t === '-f' || t === '--files')
