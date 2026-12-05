@@ -1,33 +1,22 @@
 import type { Branch, FileNode, FileTree, Theme } from '../types'
 import { stronger } from './icons'
+import { compileRegex, compileSpans } from './regex'
 
 export type Entry = { name: string; kind: 'file' | 'dir' | 'other'; mtimeMs: number; size: number; isLink: boolean }
 export type Row = { node: FileNode; depth: number; open: boolean }
 
-const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
+export const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
 
 export const DEFAULT_THEME: Theme = {
   fg: '',
-  accent: '#68a3d8',
-  muted: '#98a1ab',
-  urgent: '#e48189',
-  selection: '#6b7280',
+  accent: 'ansi256(4)',
+  muted: '',
+  urgent: 'ansi256(1)',
+  selection: 'ansi256(0)',
   bg: '',
 }
 
-export const LIGHT_THEME: Theme = {
-  fg: '',
-  accent: '#2d69aa',
-  muted: '#5a6572',
-  urgent: '#b2394a',
-  selection: '#9ca3af',
-  bg: '',
-}
-
-// Claude Code's `theme` setting: light*, dark*, or auto, which follows the system appearance.
-export function isLight(setting: unknown, system: 'light' | 'dark'): boolean {
-  return typeof setting === 'string' && (setting.startsWith('light') || (setting === 'auto' && system === 'light'))
-}
+export const DARK_TERMINAL_THEME: Theme = { ...DEFAULT_THEME, accent: 'ansi256(12)' }
 
 export function emptyTree(root: string): FileTree {
   return {
@@ -37,8 +26,14 @@ export function emptyTree(root: string): FileTree {
     cursor: '',
     selected: '',
     query: '',
+    searchCase: false,
+    searchRegex: false,
+    searchContent: false,
+    searchScope: '',
+    sortCol: '',
+    sortDir: 'desc',
     showHidden: true,
-    showSize: false,
+    column: 'date',
     dirSizes: {},
     git: {},
     diff: {},
@@ -53,20 +48,9 @@ export function emptyTree(root: string): FileTree {
     flashOn: false,
     flashTones: {},
     scroll: null,
-  }
-}
-
-// An Omarchy colors.toml; null for a light one (`mode = "light"`), whose palette is left to Claude Code's own theme.
-export function parseTheme(toml: string): Theme | null {
-  if (/^mode\s*=\s*"light"/m.test(toml)) return null
-  const get = (k: string) => toml.match(new RegExp(`^${k}\\s*=\\s*"(#[0-9a-fA-F]{6})"`, 'm'))?.[1]
-  return {
-    fg: get('foreground') ?? get('color7') ?? DEFAULT_THEME.fg,
-    accent: get('accent') ?? get('color4') ?? DEFAULT_THEME.accent,
-    muted: get('dark_foreground') ?? get('muted') ?? get('color8') ?? DEFAULT_THEME.muted,
-    urgent: get('red') ?? get('color1') ?? DEFAULT_THEME.urgent,
-    selection: get('selection') ?? DEFAULT_THEME.selection,
-    bg: get('dark_background') ?? get('background') ?? DEFAULT_THEME.bg,
+    preview: '',
+    previewTop: 0,
+    split: false,
   }
 }
 
@@ -293,7 +277,72 @@ export function relative(root: string, path: string): string {
   return path === root ? '' : path.slice(root.endsWith('/') ? root.length : root.length + 1)
 }
 
-export function visibleRows(t: FileTree): Row[] {
+const MAX_QUERY = 200
+const MATCH_BUDGET_MS = 40
+
+export function badPattern(query: string, regex: boolean): boolean {
+  const q = query.trim()
+  if (!q) return false
+  if (q.length > MAX_QUERY) return true
+  if (!regex) return false
+  return compileRegex(q, false) === null
+}
+
+export type Matcher = ((text: string) => boolean) & { partial: boolean }
+
+export function matcher(query: string, cased: boolean, regex: boolean): Matcher | null {
+  const q = query.trim()
+  if (!q) return null
+  const make = (test: (text: string) => boolean): Matcher => Object.assign(test, { partial: false })
+  if (badPattern(q, regex)) return make(() => false)
+  if (regex) {
+    const test = compileRegex(q, !cased)
+    if (!test) return make(() => false)
+    let deadline = 0
+    const m: Matcher = make(text => {
+      if (m.partial) return false
+      const now = Date.now()
+      if (!deadline) deadline = now + MATCH_BUDGET_MS
+      else if (now > deadline) {
+        m.partial = true
+        return false
+      }
+      return test(text)
+    })
+    return m
+  }
+  if (cased) return make(text => text.includes(q))
+  const lower = q.toLowerCase()
+  return make(text => text.toLowerCase().includes(lower))
+}
+
+export function matchSpans(query: string, cased: boolean, regex: boolean, text: string): [number, number][] {
+  const q = query.trim()
+  if (!q || badPattern(q, regex)) return []
+  if (regex) return compileSpans(q, !cased)?.(text) ?? []
+  const hay = cased ? text : text.toLowerCase()
+  const needle = cased ? q : q.toLowerCase()
+  const out: [number, number][] = []
+  for (let at = hay.indexOf(needle); at >= 0; at = hay.indexOf(needle, at + needle.length)) out.push([at, at + needle.length])
+  return out
+}
+
+export function highlight(text: string, spans: [number, number][], from = 0): { t: string; hit: boolean }[] {
+  const out: { t: string; hit: boolean }[] = []
+  let at = 0
+  for (const [a, b] of spans) {
+    const s = Math.max(0, Math.min(text.length, a - from))
+    const e = Math.max(0, Math.min(text.length, b - from))
+    if (e <= s || s < at) continue
+    if (s > at) out.push({ t: text.slice(at, s), hit: false })
+    out.push({ t: text.slice(s, e), hit: true })
+    at = e
+  }
+  if (at < text.length) out.push({ t: text.slice(at), hit: false })
+  return out
+}
+
+export function visibleRows(t: FileTree, order?: (a: FileNode, b: FileNode) => number): Row[] {
   const kids = new Map<string, FileNode[]>()
   for (const n of t.nodes) {
     if (!t.showHidden && n.hidden) continue
@@ -301,12 +350,15 @@ export function visibleRows(t: FileTree): Row[] {
     if (list) list.push(n)
     else kids.set(n.parent, [n])
   }
-  const q = t.query.trim().toLowerCase()
+  if (order) for (const list of kids.values()) list.sort((a, b) => Number(b.kind === 'dir') - Number(a.kind === 'dir') || order(a, b))
+  const scope = t.searchScope ? `${t.searchScope.replace(/\/$/, '')}/` : ''
+  const match = t.searchContent ? null : matcher(t.query, Boolean(t.searchCase), Boolean(t.searchRegex))
   let keep: Set<string> | null = null
-  if (q) {
+  if (match) {
     keep = new Set()
     for (const n of t.nodes) {
-      if (!relative(t.root, n.id).toLowerCase().includes(q)) continue
+      if (scope && !n.id.startsWith(scope)) continue
+      if (!match(relative(t.root, n.id))) continue
       keep.add(n.id)
       for (const a of ancestorsOf(n.id, t.root)) keep.add(a)
     }
@@ -325,58 +377,62 @@ export function visibleRows(t: FileTree): Row[] {
   return rows
 }
 
-export function stamp(ms: number, now: number): string {
+export type DateFormat = 'year-month-day' | 'day-month' | 'month-day'
+export type Clock = '24h' | '12h'
+
+export function dateFormat(value: unknown): DateFormat {
+  return value === 'day-month' || value === 'month-day' ? value : 'year-month-day'
+}
+
+export function clockSetting(value: unknown): Clock {
+  return value === '12h' ? '12h' : '24h'
+}
+
+export function stamp(ms: number, format: DateFormat = 'year-month-day', clock: Clock = '24h'): string {
   if (!ms) return ''
   const d = new Date(ms)
   const p = (v: number) => String(v).padStart(2, '0')
-  const days = (now - ms) / 86_400_000
-  if (d.toDateString() === new Date(now).toDateString()) return `${p(d.getHours())}:${p(d.getMinutes())}`
-  if (days > 0 && days < 7) return `${Math.max(1, Math.floor(days))}d`
-  if (days > 0 && days < 56) return `${Math.floor(days / 7)}w`
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}`
+  const day = format === 'day-month'
+    ? `${p(d.getDate())}-${p(d.getMonth() + 1)}`
+    : format === 'month-day'
+      ? `${p(d.getMonth() + 1)}-${p(d.getDate())}`
+      : `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+  const hours = d.getHours()
+  const time = clock === '12h'
+    ? `${String(hours % 12 || 12).padStart(2, ' ')}:${p(d.getMinutes())} ${hours < 12 ? 'AM' : 'PM'}`
+    : `${p(hours)}:${p(d.getMinutes())}`
+  return `${day} ${time}`
 }
 
-const segmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter() : null
-const graphemes = (s: string) => (segmenter ? Array.from(segmenter.segment(s), x => x.segment) : Array.from(s))
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
-// ponytail: East Asian Wide/Fullwidth ranges and emoji presentation count 2 cells, everything else 1; full UAX #11 if names misalign.
-const WIDE = /[\u1100-\u115f\u2e80-\u303e\u3041-\u33ff\u3400-\u4dbf\u4e00-\u9fff\ua000-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe4f\uff00-\uff60\uffe0-\uffe6\u{20000}-\u{3fffd}]|\p{Emoji_Presentation}|\ufe0f/u
-const cell = (g: string) => (WIDE.test(g) ? 2 : 1)
-
-export function cells(s: string): number {
-  return graphemes(s).reduce((n, g) => n + cell(g), 0)
+export function age(ms: number, now: number): string {
+  if (!ms) return ''
+  const s = (now - ms) / 1000
+  if (s < 60 && s > -60) return 'now'
+  if (s > 0 && s < 3600) return `${Math.floor(s / 60)}m`
+  if (s > 0 && s < 86_400) return `${Math.floor(s / 3600)}h`
+  if (s > 0 && s < 7 * 86_400) return `${Math.floor(s / 86_400)}d`
+  const d = new Date(ms)
+  return Math.abs(s) < 365 * 86_400 ? `${MONTHS[d.getMonth()]} ${d.getDate()}` : String(d.getFullYear())
 }
 
-// Cuts the middle of a name to `cols` terminal cells, keeping its extension: `very-lo…e.test.ts`.
-export function middle(name: string, cols: number): string {
-  const g = graphemes(name)
-  if (g.reduce((n, x) => n + cell(x), 0) <= cols) return name
-  const budget = Math.max(1, cols - 1)
-  const take = (list: string[], room: number) => {
-    const out: string[] = []
-    let used = 0
-    for (const x of list) {
-      if (used + cell(x) > room) break
-      out.push(x)
-      used += cell(x)
-    }
-    return { out, used }
-  }
-  const dot = name.lastIndexOf('.')
-  const ext = dot > 0 ? cells(name.slice(dot)) : 0
-  const tail = take([...g].reverse(), ext && ext < budget - 1 ? Math.max(ext, Math.floor(budget / 3)) : Math.floor(budget / 3))
-  return `${take(g, budget - tail.used).out.join('')}…${tail.out.reverse().join('')}`
+export function humanSize(bytes: number, pad: string): string {
+  if (bytes < 0) return '?'
+  if (bytes < 1024) return `${bytes} B${pad}`
+  if (bytes < 1_048_576) return `${(bytes / 1024).toFixed(bytes < 10_240 ? 1 : 0)} KB`
+  if (bytes < 1_073_741_824) return `${(bytes / 1_048_576).toFixed(1)} MB`
+  return `${(bytes / 1_073_741_824).toFixed(1)} GB`
 }
 
 export function formatSize(bytes: number): string {
   if (bytes < 0) return '?'
-  if (bytes < 1024) return `${bytes} B`
-  const units = ['K', 'M', 'G', 'T']
-  let v = bytes / 1024
+  const units = ['B', 'K', 'M', 'G', 'T']
+  let v = bytes
   let i = 0
-  while (v >= 1024 && i < units.length - 1) {
+  while (Math.round(v) >= 1000 && i < units.length - 1) {
     v /= 1024
     i++
   }
-  return `${v < 100 ? v.toFixed(1) : Math.round(v)} ${units[i]}`
+  return `${i && v < 9.95 ? v.toFixed(1) : Math.round(v)}${units[i]}`
 }
