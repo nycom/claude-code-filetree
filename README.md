@@ -6,7 +6,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Claude_Code-%E2%89%A5_2.1.306-D97757?logo=claude&logoColor=fff" alt="Claude Code 2.1.306 or newer">
-  <img src="https://img.shields.io/badge/version-0.8.5-blue" alt="Version">
+  <img src="https://img.shields.io/badge/version-0.9.3-blue" alt="Version">
   <img src="https://img.shields.io/badge/type-mod-6f42c1" alt="Claude Code mod">
   <img src="https://img.shields.io/badge/license-MIT-green" alt="License">
 </p>
@@ -61,7 +61,7 @@ An install fails with `Unrecognized key: "options"` on Claude Code older than 2.
 
 ## Features
 
-- File tree of the cwd or a pinned folder, with Git, size, line count and date columns ([tree](docs/tree.md))
+- File tree of the cwd or a pinned folder, with Git, size, line count and date columns; a folder too big to scan stays blank until something in it changes ([tree](docs/tree.md))
 - Collapse all, and expand all up to three levels deep ([tree](docs/tree.md))
 - Symlink arrows, a brain on agent instruction files, and Nerd Font, plain or text glyphs ([tree](docs/tree.md))
 - Search by name across unopened folders, by case or regular expression, scoped to one folder ([search](docs/search.md))
@@ -72,7 +72,7 @@ An install fails with `Unrecognized key: "options"` on Claude Code older than 2.
 - Claude's reads, writes and commits shimmer in the tree, and auto-collapse closes the folders it opened ([activity](docs/activity.md))
 - The Activity shimmer setting turns the shimmer off in every session; the Clawd button in the Desktop app header flips it ([activity](docs/activity.md))
 - File references with a line in Claude's replies become links to that line ([activity](docs/activity.md))
-- Follow work moves the session to the repo Claude works in ([activity](docs/activity.md))
+- Follow work moves the session to the repo Claude writes in: two or more writes there move it; reads alone, subagent writes alone and writes in a linked worktree of the current repo never do ([activity](docs/activity.md))
 - IDE-style multi-select; the shaded rows go to Claude as context: the selected row, or up to 100 marked rows ([context](docs/context.md)):
   - click selects one row and clears the marks
   - with rows marked, j / k move only the cursor, and `v` marks or unmarks the row under it
@@ -96,11 +96,12 @@ An install fails with `Unrecognized key: "options"` on Claude Code older than 2.
 
 ## Settings
 
-All settings are in `/config` under filetree, each with its own description there.
+All settings are in `/config` under filetree, each with its own description there. The header buttons for hidden files, the right column, auto-collapse and the Desktop shimmer save their settings, so every session follows the last choice you made.
 
 ```yaml
 Claude activity:  reads and writes | writes | reads | none
 Activity shimmer: on | off
+Hidden files:     show | hide
 Follow Claude:    on | off
 Jump moves Claude: tree and Claude | tree
 Right-click copies: relative | absolute
@@ -126,11 +127,14 @@ Terminal target:  auto | pane right | pane below | tab | workspace
 Ignore:           names to hide, such as ".cache .tmp"
 Preview pane:     bottom | top
 Treemap:          auto | image | cells | off
+Transparent background: off | on
 Palette:          key=#hex pairs over the terminal colors
 Glyphs:           auto | nerd | plain | text
 ```
 
 In the terminal the accent colors folders, the root, the cursor, search matches and the top-level boxes of the cells treemap. It is the terminal's bright blue with a dark Claude theme and its blue with a light one. `accent=#hex` in Palette sets another color for all of them.
+
+Transparent background needs Claude Code 2.1.311 or newer. On an older one the setting does nothing and filetree says so at session start. It clears the pane in the terminal; the Desktop app keeps painting `bg` from Palette.
 
 Follow work is described in [Claude activity](docs/activity.md).
 

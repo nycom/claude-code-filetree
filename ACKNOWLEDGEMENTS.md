@@ -29,6 +29,8 @@ pull request credits them even when the code that shipped was rewritten.
 - Date format and Clock settings for the date column: [@steve-piece](https://github.com/steve-piece) ([#60](https://github.com/data-goblin/claude-code-filetree/pull/60))
 - Desktop draws lit names as static text past four lit rows, so their shimmer clocks cannot flood the page: [@steve-piece](https://github.com/steve-piece) ([#63](https://github.com/data-goblin/claude-code-filetree/issues/63))
 - Right-click copies setting, so a right-click can copy the absolute path, and the bright blue accent on a dark terminal, so folders read in Windows Terminal: [@Boring206](https://github.com/Boring206) ([#76](https://github.com/data-goblin/claude-code-filetree/pull/76), [#78](https://github.com/data-goblin/claude-code-filetree/pull/78))
+- Transparent background setting, so the pane follows the terminal's own background: [@young1ll](https://github.com/young1ll) ([#80](https://github.com/data-goblin/claude-code-filetree/pull/80))
+- Header buttons save their settings, so hidden files stay hidden in the next session: [@ddarbyson](https://github.com/ddarbyson) ([#83](https://github.com/data-goblin/claude-code-filetree/issues/83))
 
 ## Ideas
 
@@ -52,3 +54,6 @@ pull request credits them even when the code that shipped was rewritten.
 - Desktop lit-row shimmer flooded the page with messages: [@steve-piece](https://github.com/steve-piece) ([#63](https://github.com/data-goblin/claude-code-filetree/issues/63))
 - Stray letters left in the terminal transcript beside the sidebar in WezTerm and Alacritty on WSL2: [@Vimerum](https://github.com/Vimerum) ([#67](https://github.com/data-goblin/claude-code-filetree/issues/67))
 - The pane reopened on /clear with Open at start off once /filetree had opened it, with the cause and fix: [@g-avalos](https://github.com/g-avalos) ([#73](https://github.com/data-goblin/claude-code-filetree/issues/73))
+- Follow work moved the session after reads alone in another repo, with the count of moves and how it broke resume: [@tburny](https://github.com/tburny) ([#86](https://github.com/data-goblin/claude-code-filetree/issues/86))
+- Background date and file-count scans of home folders started over after every Bash write and kept two cores busy, with the cause and fixes: [@toverux](https://github.com/toverux) ([#91](https://github.com/data-goblin/claude-code-filetree/issues/91))
+- Follow work moved the session into a sibling git worktree when subagents or Workflow agents wrote there, with the transcript trail and fixes: [@nycom](https://github.com/nycom) ([nycom/claude-kit#44](https://github.com/nycom/claude-kit/issues/44))
